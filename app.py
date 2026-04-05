@@ -138,7 +138,7 @@ def summarize_thread(thread: str, tone: str) -> str:
     user_message = f"Please summarize the following email thread:\n\n{thread}"
 
     response = client.models.generate_content(
-        model="gemini-1.5-flash",
+        model="gemini-3-flash-preview",
         contents=user_message,
         config=types.GenerateContentConfig(
             system_instruction=system_prompt,
