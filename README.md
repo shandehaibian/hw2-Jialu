@@ -44,48 +44,29 @@ GEMINI_API_KEY=your_google_ai_studio_api_key_here
 
 ## Usage
 
-### Run with built-in demo thread
+### Launch the Streamlit app
 ```bash
-python app.py
+streamlit run app.py
 ```
+The app will open automatically in your browser at `http://localhost:8501`.
 
-### Run with a custom email thread file
-```bash
-python app.py --input thread.txt
-```
+### App features
 
-### Save output to a file
-```bash
-python app.py --output summary.txt
-```
-
-### Change the summary tone
-```bash
-python app.py --tone concise
-python app.py --tone detailed
-python app.py --tone formal        # default
-```
-
-### Full example
-```bash
-python app.py --input thread.txt --output summary.txt --tone formal
-```
-
-### Available flags
-
-| Flag | Shorthand | Options | Default | Description |
-|------|-----------|---------|---------|-------------|
-| `--input` | `-i` | any `.txt` file path | built-in demo | Email thread to summarize |
-| `--output` | `-o` | any file path | stdout | Where to save the summary |
-| `--tone` | `-t` | `formal` / `concise` / `detailed` | `formal` | Summary style |
+| Feature | Description |
+|---------|-------------|
+| **Paste text** | Type or paste an email thread directly into the text area |
+| **Upload file** | Upload a `.txt` file containing the email thread |
+| **Demo thread** | Load a built-in example thread (Case 1 — Project Kickoff) |
+| **Tone selector** | Choose summary style from the sidebar |
+| **Download** | Save the generated summary as a `.txt` file |
 
 ### Tone options
 
 | Tone | Description |
 |------|-------------|
-| `formal` | Executive assistant style — 6 structured sections (Subject, Key Discussion Points, Decisions, Open Issues, Next Steps, Status) |
-| `concise` | Minimal bullet points — fast one-line-per-item read |
-| `detailed` | Full audit-style — includes participants, timeline, and flags ambiguity |
+| `Formal` | Executive assistant style — 6 structured sections (Subject, Key Discussion Points, Decisions, Open Issues, Next Steps, Status) |
+| `Concise` | Minimal bullet points — fast one-line-per-item read |
+| `Detailed` | Full audit-style — includes participants, timeline, and flags ambiguity |
 
 ---
 

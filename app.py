@@ -2,22 +2,17 @@
 app.py — Email Thread Summarization Prototype
 HW2 | Generative AI
 
-Uses Google Gemini API (Google AI Studio).
+Uses Google Gemini API (Google AI Studio) + Streamlit UI.
 API key is stored in .env and never committed to version control.
 
-Usage:
-    python app.py                          # runs with built-in demo thread
-    python app.py --input thread.txt       # reads email thread from a file
-    python app.py --output summary.txt     # saves output to a file
-    python app.py --tone formal            # configures summary tone (formal / concise / detailed)
-    python app.py --input thread.txt --output summary.txt --tone concise
+Run with:
+    streamlit run app.py
 """
 
-import argparse
 import os
-import sys
 from datetime import datetime
 
+import streamlit as st
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -26,14 +21,14 @@ from google.genai import types
 # LOAD API KEY FROM .env FILE
 # ─────────────────────────────────────────────
 
-load_dotenv()  # reads .env from the current working directory
+load_dotenv()
 
 # ─────────────────────────────────────────────
-# CONFIGURABLE SYSTEM PROMPT (tone variants)
+# CONFIGURABLE SYSTEM PROMPTS (tone variants)
 # ─────────────────────────────────────────────
 
 SYSTEM_PROMPTS = {
-    "formal": """You are a professional executive assistant specializing in email summarization.
+    "Formal": """You are a professional executive assistant specializing in email summarization.
 Your job is to read multi-message email threads and produce a clear, structured summary.
 
 Always respond in the following format:
@@ -62,12 +57,12 @@ Rules:
 - If no meaningful content exists, say so explicitly.
 - If the thread contains non-English text, incorporate its meaning into the English summary.""",
 
-    "concise": """You are a fast, no-fluff email summarizer.
+    "Concise": """You are a fast, no-fluff email summarizer.
 Summarize the email thread in plain bullet points under these headers:
 ## Summary, ## Decisions, ## Action Items, ## Status
 Be brief. One line per bullet. No invented details.""",
 
-    "detailed": """You are a thorough analyst summarizing email threads for audit and documentation purposes.
+    "Detailed": """You are a thorough analyst summarizing email threads for audit and documentation purposes.
 Provide a detailed structured summary using these sections:
 ## Subject, ## Participants, ## Timeline of Key Events,
 ## Key Discussion Points, ## Decisions Made,
@@ -122,26 +117,24 @@ Requirements doc from James + design input will be our starting agenda items."""
 # CORE SUMMARIZATION FUNCTION
 # ─────────────────────────────────────────────
 
-def summarize_thread(thread: str, tone: str = "formal") -> str:
+def summarize_thread(thread: str, tone: str) -> str:
     """
     Calls the Gemini API to summarize an email thread.
 
     Args:
         thread: Raw email thread text.
-        tone:   One of 'formal', 'concise', or 'detailed'.
+        tone:   One of 'Formal', 'Concise', or 'Detailed'.
 
     Returns:
         Structured summary string from the model.
     """
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
-        print("[ERROR] GEMINI_API_KEY not found. Check your .env file.")
-        sys.exit(1)
+        st.error("GEMINI_API_KEY not found. Please check your .env file.")
+        st.stop()
 
     client = genai.Client(api_key=api_key)
-
-    system_prompt = SYSTEM_PROMPTS.get(tone, SYSTEM_PROMPTS["formal"])
-
+    system_prompt = SYSTEM_PROMPTS[tone]
     user_message = f"Please summarize the following email thread:\n\n{thread}"
 
     response = client.models.generate_content(
@@ -156,83 +149,116 @@ def summarize_thread(thread: str, tone: str = "formal") -> str:
 
 
 # ─────────────────────────────────────────────
-# OUTPUT FORMATTER
+# STREAMLIT UI
 # ─────────────────────────────────────────────
 
-def format_output(summary: str, tone: str, source: str) -> str:
-    """Wraps the summary with metadata header and footer."""
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    divider = "=" * 60
-    return (
-        f"\n{divider}\n"
-        f"  EMAIL THREAD SUMMARIZER  (Powered by Gemini)\n"
-        f"  Tone     : {tone}\n"
-        f"  Source   : {source}\n"
-        f"  Generated: {timestamp}\n"
-        f"{divider}\n\n"
-        f"{summary}\n\n"
-        f"{divider}\n"
+st.set_page_config(
+    page_title="Email Thread Summarizer",
+    page_icon="✉️",
+    layout="wide"
+)
+
+st.title("✉️ Email Thread Summarizer")
+st.caption("Powered by Google Gemini · HW2 — Generative AI")
+st.divider()
+
+# ── Sidebar ──────────────────────────────────
+with st.sidebar:
+    st.header("⚙️ Settings")
+
+    tone = st.radio(
+        "Summary Tone",
+        options=["Formal", "Concise", "Detailed"],
+        index=0,
+        help=(
+            "**Formal** — 6 structured sections for professional use\n\n"
+            "**Concise** — Short bullet points, fast read\n\n"
+            "**Detailed** — Full audit-style with participants & timeline"
+        )
     )
 
+    st.divider()
+    st.markdown("**Tone descriptions**")
+    tone_descriptions = {
+        "Formal":   "Executive assistant style — Subject, Key Points, Decisions, Open Issues, Next Steps, Status.",
+        "Concise":  "Minimal bullets — Summary, Decisions, Action Items, Status. One line each.",
+        "Detailed": "Full audit style — Participants, Timeline, all sections, ambiguity flagged."
+    }
+    st.info(tone_descriptions[tone])
 
-# ─────────────────────────────────────────────
-# MAIN
-# ─────────────────────────────────────────────
-
-def main():
-    parser = argparse.ArgumentParser(
-        description="Summarize an email thread using Google Gemini."
+    st.divider()
+    st.markdown("**How to use**")
+    st.markdown(
+        "1. Paste or load an email thread\n"
+        "2. Choose a tone\n"
+        "3. Click **Summarize**\n"
+        "4. Download the result"
     )
-    parser.add_argument(
-        "--input", "-i",
-        type=str,
-        default=None,
-        help="Path to a .txt file containing the email thread. Defaults to built-in demo thread."
+
+# ── Input area ───────────────────────────────
+col1, col2 = st.columns(2, gap="large")
+
+with col1:
+    st.subheader("📥 Email Thread Input")
+
+    input_mode = st.radio(
+        "Input method",
+        ["Paste text", "Upload .txt file", "Load demo thread"],
+        horizontal=True
     )
-    parser.add_argument(
-        "--output", "-o",
-        type=str,
-        default=None,
-        help="Path to save the summary output. If omitted, prints to stdout."
-    )
-    parser.add_argument(
-        "--tone", "-t",
-        type=str,
-        choices=["formal", "concise", "detailed"],
-        default="formal",
-        help="Summary tone/style: formal (default), concise, or detailed."
-    )
-    args = parser.parse_args()
 
-    # ── Load thread ──────────────────────────
-    if args.input:
-        if not os.path.exists(args.input):
-            print(f"[ERROR] File not found: {args.input}")
-            sys.exit(1)
-        with open(args.input, "r", encoding="utf-8") as f:
-            thread = f.read()
-        source = args.input
-        print(f"[INFO] Loaded thread from: {args.input}")
-    else:
-        thread = DEMO_THREAD
-        source = "built-in demo thread (Case 1 — Project Kickoff)"
-        print("[INFO] No --input provided. Using built-in demo thread.")
+    thread_text = ""
 
-    # ── Call API ─────────────────────────────
-    print(f"[INFO] Summarizing with tone='{args.tone}' via Gemini ...")
-    summary = summarize_thread(thread, tone=args.tone)
+    if input_mode == "Paste text":
+        thread_text = st.text_area(
+            "Paste your email thread here",
+            height=400,
+            placeholder="From: ...\nTo: ...\nSubject: ...\n\n[email body]"
+        )
 
-    # ── Format output ─────────────────────────
-    output = format_output(summary, tone=args.tone, source=source)
+    elif input_mode == "Upload .txt file":
+        uploaded_file = st.file_uploader("Upload a .txt file", type=["txt"])
+        if uploaded_file:
+            thread_text = uploaded_file.read().decode("utf-8")
+            st.success(f"Loaded: {uploaded_file.name}")
+            st.text_area("Preview", thread_text, height=350, disabled=True)
 
-    # ── Print or save ─────────────────────────
-    if args.output:
-        with open(args.output, "w", encoding="utf-8") as f:
-            f.write(output)
-        print(f"[INFO] Summary saved to: {args.output}")
-    else:
-        print(output)
+    elif input_mode == "Load demo thread":
+        thread_text = DEMO_THREAD
+        st.text_area("Demo thread (Case 1 — Project Kickoff)", thread_text, height=350, disabled=True)
 
+# ── Summarize button & output ─────────────────
+with col2:
+    st.subheader("📤 Summary Output")
 
-if __name__ == "__main__":
-    main()
+    summarize_btn = st.button("▶ Summarize", type="primary", use_container_width=True)
+
+    if summarize_btn:
+        if not thread_text.strip():
+            st.warning("Please provide an email thread first.")
+        else:
+            with st.spinner("Calling Gemini API ..."):
+                summary = summarize_thread(thread_text, tone)
+
+            timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+            st.success(f"Done! Generated at {timestamp}")
+            st.markdown(summary)
+
+            st.divider()
+
+            # Download button
+            download_content = (
+                f"EMAIL THREAD SUMMARIZER — Powered by Gemini\n"
+                f"Tone      : {tone}\n"
+                f"Generated : {timestamp}\n"
+                f"{'=' * 50}\n\n"
+                f"{summary}"
+            )
+            st.download_button(
+                label="⬇️ Download Summary (.txt)",
+                data=download_content,
+                file_name=f"summary_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt",
+                mime="text/plain",
+                use_container_width=True
+            )
