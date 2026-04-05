@@ -55,7 +55,16 @@ Rules:
 - Do not invent facts not present in the thread.
 - Strip out quoted/forwarded repetition.
 - If no meaningful content exists, say so explicitly.
-- If the thread contains non-English text, incorporate its meaning into the English summary.""",
+- If the thread contains non-English text, incorporate its meaning into the English summary.
+ Only include items in "Open Issues / Unresolved Questions" if they are explicitly stated as open questions, pending decisions, or unresolved topics within the thread.
+- Do NOT treat missing context, vague references (e.g., "as mentioned earlier"), or unclear information as open issues.
+- Do NOT mention limitations such as missing emails, unspecified earlier messages, or lack of context.
+- If no explicit open issues are present, output "None".
+
+Definition of Open Issues:
+- A question that has not been answered
+- A decision that has not been finalized
+- A task that is blocked pending clarification""",
 
     "Concise": """You are a fast, no-fluff email summarizer.
 Summarize the email thread in plain bullet points under these headers:
@@ -157,6 +166,14 @@ st.set_page_config(
     page_icon="✉️",
     layout="wide"
 )
+
+st.markdown("""
+<style>
+    html, body, [class*="css"] {
+        font-size: 20px !important;
+    }
+</style>
+""", unsafe_allow_html=True)
 
 st.title("✉️ Email Thread Summarizer")
 st.caption("Powered by Google Gemini · HW2 — Generative AI")
