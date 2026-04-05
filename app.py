@@ -19,7 +19,8 @@ import sys
 from datetime import datetime
 
 from dotenv import load_dotenv
-import google.generativeai as genai
+from google import genai
+from google.genai import types
 
 # ─────────────────────────────────────────────
 # LOAD API KEY FROM .env FILE
@@ -137,18 +138,19 @@ def summarize_thread(thread: str, tone: str = "formal") -> str:
         print("[ERROR] GEMINI_API_KEY not found. Check your .env file.")
         sys.exit(1)
 
-    genai.configure(api_key=api_key)
+    client = genai.Client(api_key=api_key)
 
     system_prompt = SYSTEM_PROMPTS.get(tone, SYSTEM_PROMPTS["formal"])
 
-    model = genai.GenerativeModel(
-        model_name="gemini-1.5-flash",
-        system_instruction=system_prompt
-    )
-
     user_message = f"Please summarize the following email thread:\n\n{thread}"
 
-    response = model.generate_content(user_message)
+    response = client.models.generate_content(
+        model="gemini-1.5-flash",
+        contents=user_message,
+        config=types.GenerateContentConfig(
+            system_instruction=system_prompt,
+        )
+    )
 
     return response.text
 
