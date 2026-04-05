@@ -29,7 +29,7 @@ This task is valuable to automate because email threads can be long, redundant, 
 
 ### 1. Install dependencies
 ```bash
-pip install google-generativeai python-dotenv
+pip install -r requirements.txt
 ```
 
 ### 2. Configure your API key
@@ -91,6 +91,7 @@ python app.py --input thread.txt --output summary.txt --tone formal
 
 ## Files
 - `app.py` — main application (Gemini API)
+- `requirements.txt` — Python package dependencies
 - `.env` — API key storage *(git-ignored, never committed)*
 - `.gitignore` — prevents secrets and cache files from being uploaded
 - `prompts.md` — prompt designs

@@ -1,0 +1,10 @@
+# ─────────────────────────────────────────────────────────────
+# requirements.txt — Python dependencies for HW2
+# Install with: pip install -r requirements.txt
+# ─────────────────────────────────────────────────────────────
+
+# Google Gemini API (Google AI Studio)
+google-generativeai>=0.8.0
+
+# Load API keys from .env file
+python-dotenv>=1.0.0
