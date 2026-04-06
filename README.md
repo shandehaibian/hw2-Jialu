@@ -2,6 +2,9 @@
 
 ## Overview
 
+## Demo
+[▶ Watch the demo video](https://youtu.be/L6VFOlqGoUI)
+
 ## Workflow Chosen
 Email Thread Summarization — condensing multi-message email conversations into a clear, structured summary.
 
