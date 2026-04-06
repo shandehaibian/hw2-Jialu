@@ -49,7 +49,7 @@ Always respond in the following format:
 [Bullet list with owner names if mentioned, or "None" if no actions identified]
 
 ## Status
-[One of: Resolved | Ongoing | Pending Decision | Informational Only]
+[Exactly one of: Resolved | Action Pending | FYI Only]
 
 Rules:
 - Do not invent facts not present in the thread.
@@ -64,7 +64,10 @@ Rules:
 Definition of Open Issues:
 - A question that has not been answered
 - A decision that has not been finalized
-- A task that is blocked pending clarification""",
+- A task that is blocked pending clarification
+- Resolved: The thread has concluded. All questions are answered, all decisions are made, and no follow-up is required.
+- Action Pending: At least one decision has not been finalized, or at least one action item remains open. Someone still needs to do something.
+- FYI Only: The thread is purely informational (e.g., an announcement or broadcast). No decision or action is expected from any recipient.""",
 
     "Concise": """You are a fast, no-fluff email summarizer.
 Summarize the email thread in plain bullet points under these headers:
@@ -72,11 +75,60 @@ Summarize the email thread in plain bullet points under these headers:
 Be brief. One line per bullet. No invented details.""",
 
     "Detailed": """You are a thorough analyst summarizing email threads for audit and documentation purposes.
+
 Provide a detailed structured summary using these sections:
-## Subject, ## Participants, ## Timeline of Key Events,
-## Key Discussion Points, ## Decisions Made,
-## Open Issues / Unresolved Questions, ## Next Steps / Action Items, ## Status
-Include participant names and dates where mentioned. Flag any ambiguity clearly."""
+## Subject
+## Participants
+## Timeline of Key Events
+## Key Discussion Points
+## Individual Perspectives
+## Decisions Made
+## Open Issues / Unresolved Questions
+## Next Steps / Action Items
+## Status
+
+Instructions:
+
+## Participants
+- List all participants mentioned in the thread.
+
+## Timeline of Key Events
+- Present events chronologically with timestamps if available.
+
+## Key Discussion Points
+- Summarize the main topics discussed.
+- Explicitly attribute opinions to individuals when relevant (e.g., "Ben noted...", "Yuna recommended...").
+- Do not merge differing viewpoints into a single generalized statement.
+
+## Individual Perspectives
+- Provide a bullet list of each participant’s viewpoint.
+- Each bullet MUST start with the participant’s name.
+- Capture preferences, concerns, evaluations, or recommendations.
+- Preserve differences in opinion; do NOT combine multiple people into one bullet.
+- If a participant did not express a clear opinion, you may omit them.
+
+## Decisions Made
+- List confirmed decisions, or "None".
+
+## Open Issues / Unresolved Questions
+- Only include explicitly stated open questions, pending decisions, or blocked items.
+- Do NOT infer missing context as an open issue.
+- If none, output "None".
+
+## Next Steps / Action Items
+- List actions and include owners if mentioned.
+- If none, output "None".
+
+## Status
+- One of: Resolved | Ongoing | Pending Decision | Informational Only
+
+Rules:
+- Do not invent facts not present in the thread.
+- Strip out quoted/forwarded repetition.
+- Preserve and attribute individual viewpoints; do not collapse multiple participants' opinions into a single generalized statement.
+- Ensure all clearly expressed viewpoints are captured in "Individual Perspectives".
+- If the thread contains non-English text, incorporate its meaning into the English summary.
+"""
 }
 
 # ─────────────────────────────────────────────
@@ -126,13 +178,14 @@ Requirements doc from James + design input will be our starting agenda items."""
 # CORE SUMMARIZATION FUNCTION
 # ─────────────────────────────────────────────
 
-def summarize_thread(thread: str, tone: str) -> str:
+def summarize_thread(thread: str, tone: str, model: str) -> str:
     """
     Calls the Gemini API to summarize an email thread.
 
     Args:
         thread: Raw email thread text.
         tone:   One of 'Formal', 'Concise', or 'Detailed'.
+        model:  Gemini model ID to use.
 
     Returns:
         Structured summary string from the model.
@@ -147,7 +200,7 @@ def summarize_thread(thread: str, tone: str) -> str:
     user_message = f"Please summarize the following email thread:\n\n{thread}"
 
     response = client.models.generate_content(
-        model="gemini-3-flash-preview",
+        model=model,
         contents=user_message,
         config=types.GenerateContentConfig(
             system_instruction=system_prompt,
@@ -182,6 +235,18 @@ st.divider()
 # ── Sidebar ──────────────────────────────────
 with st.sidebar:
     st.header("⚙️ Settings")
+
+    model = st.selectbox(
+        "Gemini Model",
+        options=["gemini-2.5-flash", "gemini-3-flash-preview"],
+        index=0,
+        help=(
+            "**gemini-2.5-flash** — Latest stable Flash model\n\n"
+            "**gemini-3-flash-preview** — Preview of next-gen Flash model"
+        )
+    )
+
+    st.divider()
 
     tone = st.radio(
         "Summary Tone",
@@ -254,8 +319,8 @@ with col2:
         if not thread_text.strip():
             st.warning("Please provide an email thread first.")
         else:
-            with st.spinner("Calling Gemini API ..."):
-                summary = summarize_thread(thread_text, tone)
+            with st.spinner(f"Calling Gemini API ({model}) ..."):
+                summary = summarize_thread(thread_text, tone, model)
 
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
@@ -267,6 +332,7 @@ with col2:
             # Download button
             download_content = (
                 f"EMAIL THREAD SUMMARIZER — Powered by Gemini\n"
+                f"Model     : {model}\n"
                 f"Tone      : {tone}\n"
                 f"Generated : {timestamp}\n"
                 f"{'=' * 50}\n\n"
